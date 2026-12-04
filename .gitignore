@@ -1,0 +1,23 @@
+# Ambiente Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Segredos e credenciais (NUNCA subir)
+.env
+token.json
+credentials.json
+
+# Banco de dados e volumes locais
+db.sqlite3
+data/
+staticfiles/
+
+# IDEs e Sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

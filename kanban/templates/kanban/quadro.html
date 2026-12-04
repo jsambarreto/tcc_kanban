@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>Kanban TCC - {{ equipe.nome }}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+</head>
+<body class="bg-slate-100 min-h-screen p-6">
+
+  <!-- Cabeçalho -->
+  <div class="max-w-7xl mx-auto mb-6 flex flex-wrap justify-between items-center gap-4">
+    <div>
+      <a href="{% url 'lista_equipes' %}" class="text-sm text-blue-600 hover:underline">&larr; Todas as Equipes</a>
+      <h1 class="text-2xl font-bold text-slate-800">TCC: {{ equipe.nome }}</h1>
+      <p class="text-sm text-slate-600">{{ equipe.aluno_1_nome }} &bull; {{ equipe.aluno_2_nome }}</p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      {% if equipe.drive_link %}
+      <a href="{{ equipe.drive_link }}" target="_blank"
+         class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-emerald-700">
+        Abrir Google Drive
+      </a>
+      {% endif %}
+      {% if equipe.calendar_link %}
+      <a href="{{ equipe.calendar_link }}" target="_blank"
+         class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700">
+        Abrir Google Agenda
+      </a>
+      {% endif %}
+
+      {% if request.user.is_staff %}
+      <span class="bg-blue-100 text-blue-800 px-3 py-2 rounded-lg text-xs font-semibold">
+        Professor: {{ request.user.username }}
+      </span>
+      <form method="POST" action="{% url 'admin:logout' %}?next={{ request.path }}">
+        {% csrf_token %}
+        <button type="submit"
+                class="bg-slate-200 text-slate-700 px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-300">
+          Sair
+        </button>
+      </form>
+      {% else %}
+      <a href="{% url 'admin:login' %}?next={{ request.path }}"
+         class="bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-900">
+        Entrar (Professor)
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Formulário de Nova Tarefa (visível apenas para o professor) -->
+  {% if request.user.is_staff %}
+  <form method="POST" action="{% url 'criar_tarefa' equipe.id %}"
+        class="max-w-7xl mx-auto mb-6 bg-white p-4 rounded-xl shadow-sm flex flex-wrap gap-3 items-end">
+    {% csrf_token %}
+    <div class="flex-1 min-w-[200px]">
+      <label class="block text-xs font-semibold text-slate-600 mb-1">Nova Tarefa</label>
+      <input type="text" name="titulo" required placeholder="Ex: Revisar Referencial Teórico"
+             class="w-full border rounded-lg px-3 py-2 text-sm">
+    </div>
+    <div>
+      <label class="block text-xs font-semibold text-slate-600 mb-1">Prazo (vai para a Agenda)</label>
+      <input type="date" name="prazo" class="border rounded-lg px-3 py-2 text-sm">
+    </div>
+    <button type="submit" class="bg-blue-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-blue-700">
+      + Adicionar
+    </button>
+  </form>
+  {% endif %}
+
+  <!-- Quadro Kanban -->
+  <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-4">
+    {% for col in colunas %}
+    <div class="bg-slate-200/70 rounded-xl p-3 flex flex-col">
+      <h2 class="font-semibold text-slate-700 mb-3 px-1">{{ col.nome }}</h2>
+
+      <div class="kanban-col flex-1 space-y-3 min-h-[300px] pb-10"
+           style="min-height: 300px;"
+           data-coluna="{{ col.codigo }}">
+        {% for tarefa in col.tarefas %}
+        <div class="kanban-card bg-white p-3 rounded-lg shadow-sm border border-slate-200 {% if request.user.is_staff %}cursor-grab active:cursor-grabbing{% endif %}"
+             data-id="{{ tarefa.id }}">
+          <div class="flex justify-between items-start gap-2">
+            <p class="font-medium text-slate-800 text-sm">{{ tarefa.titulo }}</p>
+            {% if request.user.is_staff %}
+            <div class="flex gap-1 shrink-0">
+              <button type="button"
+                      onclick="abrirModalEdicao(this)"
+                      data-url="{% url 'editar_tarefa' tarefa.id %}"
+                      data-titulo="{{ tarefa.titulo }}"
+                      data-descricao="{{ tarefa.descricao }}"
+                      data-prazo="{{ tarefa.prazo|date:'Y-m-d' }}"
+                      class="text-xs text-blue-600 hover:underline px-1">
+                Editar
+              </button>
+              <form method="POST" action="{% url 'excluir_tarefa' tarefa.id %}"
+                    onsubmit="return confirm('Excluir esta tarefa e remover o evento da Agenda?');">
+                {% csrf_token %}
+                <button type="submit" class="text-xs text-red-600 hover:underline px-1">
+                  Excluir
+                </button>
+              </form>
+            </div>
+            {% endif %}
+          </div>
+
+          {% if tarefa.descricao %}
+          <p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ tarefa.descricao }}</p>
+          {% endif %}
+
+          {% if tarefa.prazo %}
+          <span class="inline-block mt-2 text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded">
+            Prazo: {{ tarefa.prazo|date:"d/m/Y" }}
+          </span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Histórico de Movimentações -->
+  <div class="max-w-7xl mx-auto mt-8 bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+    <h2 class="text-base font-bold text-slate-800 mb-3">Histórico de Movimentações</h2>
+    <ul id="lista-historico" class="divide-y divide-slate-100 text-sm text-slate-600">
+      {% for item in historico %}
+      <li class="py-2 flex flex-wrap justify-between gap-2">
+        <span>
+          <strong class="text-slate-800">{{ item.tarefa_titulo }}</strong>
+          movida de <span class="font-medium">{{ item.coluna_anterior }}</span>
+          para <span class="font-medium text-blue-700">{{ item.coluna_nova }}</span>
+        </span>
+        <span class="text-xs text-slate-400">{{ item.data_hora|date:"d/m/Y H:i" }}</span>
+      </li>
+      {% empty %}
+      <li id="historico-vazio" class="py-2 text-slate-400">Nenhuma movimentação registrada ainda.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  {% if request.user.is_staff %}
+  <!-- Modal de Edição -->
+  <div id="modal-edicao" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-xl shadow-lg max-w-md w-full p-6">
+      <h3 class="text-lg font-bold text-slate-800 mb-4">Editar Tarefa</h3>
+      <form id="form-edicao" method="POST" action="">
+        {% csrf_token %}
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Título</label>
+            <input type="text" id="edit-titulo" name="titulo" required
+                   class="w-full border rounded-lg px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Descrição / Observações</label>
+            <textarea id="edit-descricao" name="descricao" rows="3"
+                      class="w-full border rounded-lg px-3 py-2 text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Prazo (Google Agenda)</label>
+            <input type="date" id="edit-prazo" name="prazo"
+                   class="w-full border rounded-lg px-3 py-2 text-sm">
+          </div>
+        </div>
+        <div class="mt-5 flex justify-end gap-2">
+          <button type="button" onclick="fecharModalEdicao()"
+                  class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">
+            Cancelar
+          </button>
+          <button type="submit"
+                  class="px-4 py-2 text-sm bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700">
+            Salvar Alterações
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const csrfToken = '{{ csrf_token }}';
+
+    // Inicializa SortableJS nas colunas
+    document.querySelectorAll('.kanban-col').forEach(col => {
+      new Sortable(col, {
+        group: {
+          name: 'kanban',
+          pull: true,
+          put: true
+        },
+        draggable: '.kanban-card',
+        filter: 'button, a, form, input',
+        preventOnFilter: false,
+        animation: 150,
+        ghostClass: 'opacity-40',
+        forceFallback: true,
+        fallbackOnBody: true,
+        swapThreshold: 0.65,
+        emptyInsertThreshold: 50,
+        onEnd: function (evt) {
+          const tarefaId = evt.item.dataset.id;
+          const novaColuna = evt.to.dataset.coluna;
+          const novaOrdem = evt.newIndex;
+
+          fetch(`/api/tarefa/${tarefaId}/mover/`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({ coluna: novaColuna, ordem: novaOrdem })
+          })
+          .then(res => {
+            if (!res.ok) throw new Error('Erro HTTP ' + res.status);
+            return res.json();
+          })
+          .then(data => {
+            if (data.historico) {
+              const vazio = document.getElementById('historico-vazio');
+              if (vazio) vazio.remove();
+
+              const li = document.createElement('li');
+              li.className = 'py-2 flex flex-wrap justify-between gap-2 bg-blue-50/50 px-2 rounded';
+              li.innerHTML = `
+                <span>
+                  <strong class="text-slate-800"></strong>
+                  movida de <span class="font-medium"></span>
+                  para <span class="font-medium text-blue-700"></span>
+                </span>
+                <span class="text-xs text-slate-400"></span>
+              `;
+              li.querySelector('strong').textContent = data.historico.tarefa;
+              const spans = li.querySelectorAll('span span');
+              spans[0].textContent = data.historico.de;
+              spans[1].textContent = data.historico.para;
+              li.lastElementChild.textContent = data.historico.data;
+
+              document.getElementById('lista-historico').prepend(li);
+            }
+          })
+          .catch(err => {
+            console.error(err);
+            alert('Erro ao salvar movimentação. Veja o console (F12).');
+          });
+        }
+      });
+    });
+
+    // Controle do Modal de Edição
+    function abrirModalEdicao(btn) {
+      document.getElementById('form-edicao').action = btn.dataset.url;
+      document.getElementById('edit-titulo').value = btn.dataset.titulo;
+      document.getElementById('edit-descricao').value = btn.dataset.descricao;
+      document.getElementById('edit-prazo').value = btn.dataset.prazo;
+      document.getElementById('modal-edicao').classList.remove('hidden');
+    }
+
+    function fecharModalEdicao() {
+      document.getElementById('modal-edicao').classList.add('hidden');
+    }
+  </script>
+  {% endif %}
+</body>
+</html>

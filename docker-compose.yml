@@ -1,0 +1,11 @@
+services:
+  web:
+    build: .
+    container_name: tcc_kanban
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>Equipes de TCC - Kanban</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen p-6">
+
+  <div class="max-w-5xl mx-auto">
+    <div class="flex flex-wrap justify-between items-center gap-4 mb-8">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-800">Gerenciamento de TCC</h1>
+        <p class="text-sm text-slate-600">Selecione uma equipe para abrir o quadro Kanban</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        {% if request.user.is_staff %}
+        <span class="bg-blue-100 text-blue-800 px-3 py-2 rounded-lg text-xs font-semibold">
+          Professor: {{ request.user.username }}
+        </span>
+        <a href="/admin/kanban/equipe/add/"
+           class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700">
+          + Nova Equipe
+        </a>
+        <form method="POST" action="{% url 'admin:logout' %}?next={{ request.path }}">
+          {% csrf_token %}
+          <button type="submit"
+                  class="bg-slate-200 text-slate-700 px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-300">
+            Sair
+          </button>
+        </form>
+        {% else %}
+        <a href="{% url 'admin:login' %}?next={{ request.path }}"
+           class="bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-900">
+          Entrar (Professor)
+        </a>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if equipes %}
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {% for equipe in equipes %}
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-slate-800 mb-1">{{ equipe.nome }}</h2>
+          <p class="text-sm text-slate-600">{{ equipe.aluno_1_nome }}</p>
+          <p class="text-sm text-slate-600 mb-4">{{ equipe.aluno_2_nome }}</p>
+        </div>
+
+        <div class="flex flex-col gap-2 pt-3 border-t border-slate-100">
+          <a href="{% url 'quadro_kanban' equipe.id %}"
+             class="text-center bg-slate-800 text-white py-2 rounded-lg text-sm font-medium hover:bg-slate-900">
+            Abrir Kanban
+          </a>
+          {% if equipe.drive_link %}
+          <a href="{{ equipe.drive_link }}" target="_blank"
+             class="text-center bg-emerald-50 text-emerald-700 py-2 rounded-lg text-sm font-medium hover:bg-emerald-100">
+            Pasta no Google Drive
+          </a>
+          {% endif %}
+          {% if request.user.is_staff %}
+          <form method="POST" action="{% url 'excluir_equipe' equipe.id %}"
+                onsubmit="return confirm('Tem certeza que deseja excluir a equipe {{ equipe.nome }}? Todas as tarefas serão apagadas, a agenda será removida e a pasta do Drive irá para a lixeira.');">
+            {% csrf_token %}
+            <button type="submit"
+                    class="w-full text-center bg-red-50 text-red-600 py-2 rounded-lg text-sm font-medium hover:bg-red-100">
+              Excluir Equipe
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="bg-white rounded-xl p-8 text-center border border-slate-200">
+      <p class="text-slate-600 mb-4">Nenhuma equipe cadastrada ainda.</p>
+      <a href="/admin/kanban/equipe/add/" class="text-blue-600 font-medium hover:underline">
+        Cadastrar primeira equipe no Admin &rarr;
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+</body>
+</html>
