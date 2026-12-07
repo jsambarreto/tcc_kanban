@@ -1,6 +1,6 @@
 services:
   web:
-    build: .
+    image: SEU_USUARIO_DOCKERHUB/tcc_kanban:latest
     container_name: tcc_kanban
     restart: unless-stopped
     ports:
