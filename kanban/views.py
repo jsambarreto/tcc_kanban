@@ -7,6 +7,8 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.views.decorators.http import require_POST
 from .models import Equipe, Tarefa, HistoricoMovimentacao
 from .services import GoogleWorkspaceService, notificar_movimentacao
+from django.conf import settings
+from django.core.mail import send_mail
 
 
 def lista_equipes(request):
@@ -100,6 +102,26 @@ def criar_tarefa(request, equipe_id):
             tarefa.save(update_fields=['calendar_event_id'])
         except Exception:
             pass
+
+    try:
+        destinatarios = list(dict.fromkeys(equipe.emails() + ['jorge.barreto@ifba.edu.br']))
+        prazo_texto = tarefa.prazo.strftime('%d/%m/%Y') if hasattr(tarefa.prazo, 'strftime') else (prazo or 'Sem prazo definido')
+        mensagem = (
+            f"Uma nova atividade foi criada no quadro Kanban da equipe {equipe.nome}.\n\n"
+            f"Atividade: {tarefa.titulo}\n"
+            f"Prazo: {prazo_texto}\n"
+            f"Descrição: {tarefa.descricao or 'Sem descrição'}\n\n"
+            f"Acesse o quadro: https://kanban.jsambarreto.com.br"
+        )
+        send_mail(
+            subject=f"[TCC Kanban - {equipe.nome}] Nova tarefa: {tarefa.titulo}",
+            message=mensagem,
+            from_email=settings.EMAIL_HOST_USER,
+            recipient_list=destinatarios,
+            fail_silently=True,
+        )
+    except Exception:
+        pass
 
     return redirect('quadro_kanban', equipe_id=equipe.id)
 
