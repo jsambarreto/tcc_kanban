@@ -1,5 +1,7 @@
 from urllib.parse import quote
 from django.db import models
+from datetime import timedelta
+from django.utils import timezone
 
 
 class Equipe(models.Model):
@@ -46,6 +48,18 @@ class Tarefa(models.Model):
 
     class Meta:
         ordering = ['ordem', 'id']
+
+    @property
+    def status_prazo(self):
+        if self.coluna != 'TODO' or not self.prazo:
+            return None
+
+        hoje = timezone.localdate()
+        if self.prazo < hoje:
+            return 'vencido'
+        if self.prazo <= hoje + timedelta(days=5):
+            return 'proximo'
+        return 'normal'
 
     def __str__(self):
         return f"[{self.equipe.nome}] {self.titulo}"
