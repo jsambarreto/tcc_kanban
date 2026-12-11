@@ -1,4 +1,6 @@
 import json
+from django.db.models import F
+from django.utils import timezone
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse
 from django.contrib.admin.views.decorators import staff_member_required
@@ -9,7 +11,36 @@ from .services import GoogleWorkspaceService, notificar_movimentacao
 
 def lista_equipes(request):
     equipes = Equipe.objects.all()
-    return render(request, 'kanban/lista_equipes.html', {'equipes': equipes})
+
+    status_filtro = request.GET.get('status', 'todas')
+    equipe_filtro = request.GET.get('equipe', '')
+
+    tarefas_base = Tarefa.objects.select_related('equipe').all()
+    if equipe_filtro.isdigit():
+        tarefas_base = tarefas_base.filter(equipe_id=int(equipe_filtro))
+
+    contadores = {
+        'todas': tarefas_base.count(),
+        'pendentes': tarefas_base.exclude(coluna='DONE').count(),
+        'concluidas': tarefas_base.filter(coluna='DONE').count(),
+    }
+
+    tarefas = tarefas_base
+    if status_filtro == 'pendentes':
+        tarefas = tarefas.exclude(coluna='DONE')
+    elif status_filtro == 'concluidas':
+        tarefas = tarefas.filter(coluna='DONE')
+
+    tarefas = tarefas.order_by(F('prazo').asc(nulls_last=True), 'equipe__nome', 'ordem')
+
+    return render(request, 'kanban/lista_equipes.html', {
+        'equipes': equipes,
+        'tarefas': tarefas,
+        'status_filtro': status_filtro,
+        'equipe_filtro': equipe_filtro,
+        'contadores': contadores,
+        'hoje': timezone.localdate(),
+    })
 
 
 @staff_member_required

@@ -40,7 +40,7 @@
     </div>
 
     {% if equipes %}
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
       {% for equipe in equipes %}
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
         <div>
@@ -74,6 +74,106 @@
       </div>
       {% endfor %}
     </div>
+
+    <!-- Visão Geral de Atividades -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <div class="flex flex-wrap justify-between items-center gap-4 mb-5">
+        <div>
+          <h2 class="text-lg font-bold text-slate-800">Atividades das Equipes</h2>
+          <p class="text-xs text-slate-500">Acompanhamento geral de tarefas pendentes e concluídas</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Filtros rápidos de status -->
+          <a href="?status=todas{% if equipe_filtro %}&equipe={{ equipe_filtro }}{% endif %}"
+             class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {% if status_filtro == 'todas' %}bg-slate-800 text-white{% else %}bg-slate-100 text-slate-700 hover:bg-slate-200{% endif %}">
+            Todas ({{ contadores.todas }})
+          </a>
+          <a href="?status=pendentes{% if equipe_filtro %}&equipe={{ equipe_filtro }}{% endif %}"
+             class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {% if status_filtro == 'pendentes' %}bg-amber-600 text-white{% else %}bg-amber-50 text-amber-800 hover:bg-amber-100{% endif %}">
+            Pendentes ({{ contadores.pendentes }})
+          </a>
+          <a href="?status=concluidas{% if equipe_filtro %}&equipe={{ equipe_filtro }}{% endif %}"
+             class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {% if status_filtro == 'concluidas' %}bg-emerald-600 text-white{% else %}bg-emerald-50 text-emerald-800 hover:bg-emerald-100{% endif %}">
+            Concluídas ({{ contadores.concluidas }})
+          </a>
+
+          <!-- Filtro por equipe -->
+          <form method="GET" class="inline-block">
+            <input type="hidden" name="status" value="{{ status_filtro }}">
+            <select name="equipe" onchange="this.form.submit()"
+                    class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">Todas as equipes</option>
+              {% for eq in equipes %}
+              <option value="{{ eq.id }}" {% if equipe_filtro == eq.id|stringformat:"s" %}selected{% endif %}>
+                {{ eq.nome }}
+              </option>
+              {% endfor %}
+            </select>
+          </form>
+        </div>
+      </div>
+
+      {% if tarefas %}
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+              <th class="py-3 pr-4">Atividade</th>
+              <th class="py-3 pr-4">Equipe</th>
+              <th class="py-3 pr-4">Status</th>
+              <th class="py-3">Prazo</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-sm">
+            {% for tarefa in tarefas %}
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 pr-4">
+                <a href="{% url 'quadro_kanban' tarefa.equipe.id %}"
+                   class="font-medium text-slate-800 hover:text-blue-600 {% if tarefa.coluna == 'DONE' %}line-through text-slate-400{% endif %}">
+                  {{ tarefa.titulo }}
+                </a>
+                {% if tarefa.descricao %}
+                <p class="text-xs text-slate-500 truncate max-w-md">{{ tarefa.descricao }}</p>
+                {% endif %}
+              </td>
+              <td class="py-3 pr-4 text-slate-600 whitespace-nowrap">
+                {{ tarefa.equipe.nome }}
+              </td>
+              <td class="py-3 pr-4 whitespace-nowrap">
+                {% if tarefa.coluna == 'DONE' %}
+                  <span class="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full text-xs font-semibold">Concluído</span>
+                {% elif tarefa.coluna == 'REVIEW' %}
+                  <span class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full text-xs font-semibold">Em Revisão</span>
+                {% elif tarefa.coluna == 'DOING' %}
+                  <span class="bg-blue-100 text-blue-800 px-2.5 py-1 rounded-full text-xs font-semibold">Em Andamento</span>
+                {% else %}
+                  <span class="bg-slate-200 text-slate-700 px-2.5 py-1 rounded-full text-xs font-semibold">A Fazer</span>
+                {% endif %}
+              </td>
+              <td class="py-3 whitespace-nowrap text-xs">
+                {% if tarefa.prazo %}
+                  {% if tarefa.coluna != 'DONE' and tarefa.prazo < hoje %}
+                    <span class="text-red-600 font-semibold">{{ tarefa.prazo|date:"d/m/Y" }} (Atrasada)</span>
+                  {% else %}
+                    <span class="text-slate-600">{{ tarefa.prazo|date:"d/m/Y" }}</span>
+                  {% endif %}
+                {% else %}
+                  <span class="text-slate-400">Sem prazo</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-sm text-slate-500 text-center py-6">
+        Nenhuma atividade encontrada para o filtro selecionado.
+      </p>
+      {% endif %}
+    </div>
+
     {% else %}
     <div class="bg-white rounded-xl p-8 text-center border border-slate-200">
       <p class="text-slate-600 mb-4">Nenhuma equipe cadastrada ainda.</p>
