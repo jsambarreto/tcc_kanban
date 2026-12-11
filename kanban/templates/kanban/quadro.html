@@ -2,7 +2,7 @@
 <html lang="pt-br">
 <head>
   <meta charset="UTF-8">
-  <title>Kanban TCC - {{ equipe.nome }}</title>
+  <title>{{ config_sistema.subtitulo }} - {{ equipe.nome }}</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 </head>
@@ -10,10 +10,20 @@
 
   <!-- Cabeçalho -->
   <div class="max-w-7xl mx-auto mb-6 flex flex-wrap justify-between items-center gap-4">
-    <div>
-      <a href="{% url 'lista_equipes' %}" class="text-sm text-blue-600 hover:underline">&larr; Todas as Equipes</a>
-      <h1 class="text-2xl font-bold text-slate-800">TCC: {{ equipe.nome }}</h1>
-      <p class="text-sm text-slate-600">{{ equipe.aluno_1_nome }} &bull; {{ equipe.aluno_2_nome }}</p>
+    <div class="flex items-center gap-4">
+      {% if config_sistema.logo %}
+      <img src="{{ config_sistema.logo.url }}"
+           alt="{{ config_sistema.nome_instituicao }}"
+           class="h-14 w-auto object-contain">
+      {% endif %}
+      <div>
+        <a href="{% url 'lista_equipes' %}" class="text-sm text-blue-600 hover:underline">&larr; Todas as Equipes</a>
+        <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700 mt-0.5">
+          {{ config_sistema.nome_instituicao }}
+        </p>
+        <h1 class="text-2xl font-bold text-slate-800">TCC: {{ equipe.nome }}</h1>
+        <p class="text-sm text-slate-600">{{ equipe.aluno_1_nome }} &bull; {{ equipe.aluno_2_nome }}</p>
+      </div>
     </div>
 
     <div class="flex flex-wrap items-center gap-3">
@@ -81,7 +91,7 @@
            data-coluna="{{ col.codigo }}">
         {% for tarefa in col.tarefas %}
         <div class="kanban-card p-3 rounded-lg shadow-sm border border-slate-200 {% if request.user.is_staff %}cursor-grab active:cursor-grabbing{% endif %} {% if tarefa.status_prazo == 'vencido' %}border-l-4 border-l-red-500 bg-red-50/50{% elif tarefa.status_prazo == 'proximo' %}border-l-4 border-l-amber-400 bg-amber-50/50{% else %}bg-white{% endif %}"
-            data-id="{{ tarefa.id }}">
+             data-id="{{ tarefa.id }}">
           <div class="flex justify-between items-start gap-2">
             <p class="font-medium text-slate-800 text-sm">{{ tarefa.titulo }}</p>
             {% if request.user.is_staff %}

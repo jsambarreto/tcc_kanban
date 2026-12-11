@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Equipe, Tarefa, HistoricoMovimentacao
+from .models import Equipe, Tarefa, HistoricoMovimentacao, ConfiguracaoSistema
 from .services import GoogleWorkspaceService, notificar_novo_espaco
 
 
@@ -65,3 +65,10 @@ class HistoricoMovimentacaoAdmin(admin.ModelAdmin):
     list_display = ('equipe', 'tarefa_titulo', 'coluna_anterior', 'coluna_nova', 'data_hora')
     list_filter = ('equipe',)
     readonly_fields = ('equipe', 'tarefa_titulo', 'coluna_anterior', 'coluna_nova', 'data_hora')
+
+@admin.register(ConfiguracaoSistema)
+class ConfiguracaoSistemaAdmin(admin.ModelAdmin):
+    list_display = ('nome_instituicao', 'subtitulo', 'logo')
+
+    def has_add_permission(self, request):
+        return not ConfiguracaoSistema.objects.exists()

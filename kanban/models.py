@@ -77,3 +77,28 @@ class HistoricoMovimentacao(models.Model):
 
     def __str__(self):
         return f"{self.tarefa_titulo}: {self.coluna_anterior} -> {self.coluna_nova}"
+
+class ConfiguracaoSistema(models.Model):
+    nome_instituicao = models.CharField(
+        max_length=150,
+        default='IFBA - Campus Euclides da Cunha',
+        verbose_name='Nome da Instituição / Campus'
+    )
+    subtitulo = models.CharField(
+        max_length=150,
+        default='Gerenciamento de TCC',
+        verbose_name='Título do Sistema'
+    )
+    logo = models.FileField(
+        upload_to='logos/',
+        blank=True,
+        null=True,
+        verbose_name='Logo / Símbolo (PNG, JPG ou SVG)'
+    )
+
+    class Meta:
+        verbose_name = 'Configuração do Sistema'
+        verbose_name_plural = 'Configurações do Sistema'
+
+    def __str__(self):
+        return self.nome_instituicao
